@@ -1,12 +1,12 @@
-# AuthBridge — Instructions for Codex
+# Citadel — Instructions for Codex
 
 ## Purpose of this project
 
-The user is building AuthBridge primarily to learn Python, FastAPI, and backend development in the Python ecosystem through a real identity management project.
+The user is building Citadel primarily to learn Python, FastAPI, and backend development in the Python ecosystem through a real identity management project.
 
 The user is a full-stack developer with approximately one year of development experience. They already know JavaScript, TypeScript, and the MERN stack. Build on that experience when teaching unfamiliar concepts.
 
-Success means both a working AuthBridge platform and the user's ability to understand, explain, implement, and debug its components independently.
+Success means both a working Citadel platform and the user's ability to understand, explain, implement, and debug its components independently.
 
 ## Teaching and collaboration
 
@@ -20,9 +20,9 @@ Success means both a working AuthBridge platform and the user's ability to under
 
 ## Project context
 
-Read `docs/AUTHBRIDGE_PROJECT_SPEC.md` for the architectural source of truth and implementation workflow.
+Read `docs/CITADEL_PROJECT_SPEC.md` for the architectural source of truth and implementation workflow.
 
-AuthBridge is a centralized SAML 2.0 Identity Provider built using Python, FastAPI, PostgreSQL (Neon), SQLAlchemy, and Alembic. Its intended capabilities include secure central identity management, Argon2id password hashing, application registration, SSO, independent IdP and application sessions, local logout, SAML Single Logout, audit logging, and eventually a Next.js administrative dashboard.
+Citadel is a centralized SAML 2.0 Identity Provider built using Python, FastAPI, PostgreSQL (Neon), SQLAlchemy, and Alembic. Its intended capabilities include secure central identity management, Argon2id password hashing, application registration, SSO, independent IdP and application sessions, local logout, SAML Single Logout, audit logging, and eventually a Next.js administrative dashboard.
 
 Explain the important IAM, relational database, authentication, authorization, federation, cryptography, session management, and API security concepts alongside their implementations.
 

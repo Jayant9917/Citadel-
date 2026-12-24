@@ -1,5 +1,5 @@
 {
-  "name": "authbridge-frontend",
+  "name": "citadel-frontend",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -41,7 +41,7 @@ export default function LoginPage() {
       form.reset();
       router.replace("/account");
     } catch {
-      setError("Couldn’t reach AuthBridge. Check your connection and try again.");
+      setError("Couldn’t reach Citadel. Check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -50,7 +50,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
-        <p className="mb-3 text-sm font-semibold text-indigo-700">AuthBridge</p>
+        <p className="mb-3 text-sm font-semibold text-indigo-700">Citadel</p>
         <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
         <form method="post" onSubmit={handleSubmit} className="mt-7 space-y-5">
           <label className="block text-sm font-medium">

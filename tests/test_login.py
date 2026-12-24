@@ -15,7 +15,7 @@ def test_login_sets_cookie_and_stores_session_digest(auth_api, registered_user):
 
     assert response.status_code == 200
     assert response.json() == {"name": "Jay", "email": "jay@example.com"}
-    token = response.cookies["authbridge_session"]
+    token = response.cookies["citadel_session"]
     assert token not in response.text
     cookie = response.headers["set-cookie"].lower()
     for attribute in ("httponly", "secure", "samesite=lax", "path=/", "max-age=28800"):
@@ -32,7 +32,7 @@ def test_login_sets_cookie_and_stores_session_digest(auth_api, registered_user):
 
     next_login = client.post("/auth/login", json=registered_user)
     assert next_login.status_code == 200
-    assert next_login.cookies["authbridge_session"] != token
+    assert next_login.cookies["citadel_session"] != token
 
 
 @pytest.mark.parametrize("scenario", ["wrong_password", "unknown_email", "inactive_account"])

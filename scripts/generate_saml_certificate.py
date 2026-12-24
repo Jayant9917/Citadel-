@@ -12,7 +12,7 @@ from cryptography.x509.oid import NameOID
 
 def generate_signing_files(directory: Path, passphrase: bytes) -> x509.Certificate:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
-    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "AuthBridge Local SAML Signing")])
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Citadel Local SAML Signing")])
     now = datetime.now(timezone.utc)
     certificate = (
         x509.CertificateBuilder()
@@ -26,12 +26,12 @@ def generate_signing_files(directory: Path, passphrase: bytes) -> x509.Certifica
         .sign(private_key, hashes.SHA256())
     )
     files = {
-        directory / "authbridge-signing.key": private_key.private_bytes(
+        directory / "citadel-signing.key": private_key.private_bytes(
             serialization.Encoding.PEM,
             serialization.PrivateFormat.PKCS8,
             serialization.BestAvailableEncryption(passphrase),
         ),
-        directory / "authbridge-signing.crt": certificate.public_bytes(serialization.Encoding.PEM),
+        directory / "citadel-signing.crt": certificate.public_bytes(serialization.Encoding.PEM),
     }
     directory.mkdir(parents=True, exist_ok=True)
     created = []
@@ -49,7 +49,7 @@ def generate_signing_files(directory: Path, passphrase: bytes) -> x509.Certifica
 
 def main() -> None:
     directory = Path(__file__).resolve().parents[1] / "keys"
-    if any((directory / name).exists() for name in ("authbridge-signing.key", "authbridge-signing.crt")):
+    if any((directory / name).exists() for name in ("citadel-signing.key", "citadel-signing.crt")):
         raise SystemExit("Signing files already exist. No files were changed.")
 
     passphrase = getpass("Choose a private-key passphrase: ")
@@ -57,8 +57,8 @@ def main() -> None:
         raise SystemExit("Enter a non-empty passphrase that matches the confirmation.")
 
     certificate = generate_signing_files(directory, passphrase.encode("utf-8"))
-    print(f"Encrypted private key: {directory / 'authbridge-signing.key'}")
-    print(f"Public certificate:    {directory / 'authbridge-signing.crt'}")
+    print(f"Encrypted private key: {directory / 'citadel-signing.key'}")
+    print(f"Public certificate:    {directory / 'citadel-signing.crt'}")
     print(f"SHA-256 fingerprint:   {certificate.fingerprint(hashes.SHA256()).hex(':')}")
 
 

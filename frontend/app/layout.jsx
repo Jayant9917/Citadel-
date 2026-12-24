@@ -1,7 +1,7 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "AuthBridge",
+  title: "Citadel",
 };
 
 export default function RootLayout({ children }) {

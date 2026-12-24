@@ -1,4 +1,4 @@
-const apiOrigin = process.env.AUTHBRIDGE_API_ORIGIN ?? "http://127.0.0.1:8000";
+const apiOrigin = process.env.CITADEL_API_ORIGIN ?? "http://127.0.0.1:8000";
 
 export default {
   redirects() {

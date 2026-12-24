@@ -38,7 +38,7 @@ def test_me_rejects_unusable_sessions(auth_api, registered_user, scenario):
                 db.scalars(select(User)).one().is_active = False
             db.commit()
     elif scenario == "unknown":
-        client.cookies.set("authbridge_session", "unknown-token")
+        client.cookies.set("citadel_session", "unknown-token")
 
     response = client.get("/auth/me")
 

@@ -2,7 +2,7 @@ from datetime import timedelta
 from hashlib import sha256
 
 
-SESSION_COOKIE = "authbridge_session"
+SESSION_COOKIE = "citadel_session"
 SESSION_LIFETIME = timedelta(hours=8)
 
 

@@ -5,7 +5,7 @@ from app.api.auth import router as auth_router
 from app.api.database import router as database_router
 
 app = FastAPI(
-    title="AuthBridge",
+    title="Citadel",
     description="Centralized Identity and Access Management",
     version="0.1.0"
 )
@@ -27,7 +27,7 @@ async def request_validation_error(_request: Request, exc: RequestValidationErro
 @app.get("/")
 async def root():
     return {
-        "application": "AuthBridge",
+        "application": "Citadel",
         "status": "running"
     }
 

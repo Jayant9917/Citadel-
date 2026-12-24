@@ -1,6 +1,6 @@
-# AuthBridge — Project Specification
+# Citadel — Project Specification
 
-**Project:** AuthBridge  
+**Project:** Citadel\
 **Category:** Identity and Access Management (IAM)  
 **Primary Role:** Centralized Identity Provider (IdP)  
 **Federation Protocol:** SAML 2.0  
@@ -14,15 +14,15 @@
 
 # 1. Project Overview
 
-## 1.1 What is AuthBridge?
+## 1.1 What is Citadel?
 
-AuthBridge is a centralized Identity and Access Management (IAM) platform that provides authentication and identity federation for multiple independent applications.
+Citadel is a centralized Identity and Access Management (IAM) platform that provides authentication and identity federation for multiple independent applications.
 
 It acts as a central Identity Provider (IdP) using the SAML 2.0 protocol.
 
-Instead of every application maintaining its own authentication system and credentials, applications can delegate user authentication to AuthBridge.
+Instead of every application maintaining its own authentication system and credentials, applications can delegate user authentication to Citadel.
 
-AuthBridge authenticates users, manages their central identity, and securely shares approved identity attributes with registered applications.
+Citadel authenticates users, manages their central identity, and securely shares approved identity attributes with registered applications.
 
 ## 1.2 Project Vision
 
@@ -37,7 +37,7 @@ The platform should eventually support:
 - Application-level and global logout.
 - Centralized security audit logging.
 - Administrative management and monitoring.
-- Secure communication between AuthBridge and integrated applications.
+- Secure communication between Citadel and integrated applications.
 
 ## 1.3 Problem Statement
 
@@ -50,7 +50,7 @@ When multiple applications maintain separate authentication systems, several pro
 - Login and logout activity is scattered across multiple systems.
 - Centralized monitoring and security auditing become difficult.
 
-AuthBridge addresses these problems by providing a centralized authentication and identity federation layer.
+Citadel addresses these problems by providing a centralized authentication and identity federation layer.
 
 ---
 
@@ -60,9 +60,9 @@ AuthBridge addresses these problems by providing a centralized authentication an
 
 The system consists of three primary components:
 
-### A. AuthBridge — Identity Provider
+### A. Citadel — Identity Provider
 
-AuthBridge is the central IAM platform.
+Citadel is the central IAM platform.
 
 Responsibilities:
 
@@ -79,12 +79,12 @@ Responsibilities:
 
 ### B. Application A — Service Provider
 
-Application A is an independent application that trusts AuthBridge for authentication.
+Application A is an independent application that trusts Citadel for authentication.
 
 Responsibilities:
 
 - Initiate SAML authentication.
-- Redirect users to AuthBridge.
+- Redirect users to Citadel.
 - Receive SAML responses through its Assertion Consumer Service (ACS).
 - Validate SAML responses.
 - Extract approved user attributes.
@@ -103,7 +103,7 @@ For example:
 - Application A: Node.js + Express.
 - Application B: Python + FastAPI.
 
-Both applications trust AuthBridge as their central Identity Provider.
+Both applications trust Citadel as their central Identity Provider.
 
 ---
 
@@ -111,11 +111,11 @@ Both applications trust AuthBridge as their central Identity Provider.
 
 ## 3.1 SAML 2.0 Single Sign-On
 
-AuthBridge will use SAML 2.0 as its primary authentication federation protocol.
+Citadel will use SAML 2.0 as its primary authentication federation protocol.
 
 The platform must implement the Identity Provider role.
 
-Applications integrated with AuthBridge will implement the Service Provider role.
+Applications integrated with Citadel will implement the Service Provider role.
 
 ## 3.2 Authentication Flow
 
@@ -124,16 +124,16 @@ The expected authentication flow is:
 1. A user opens Application A.
 2. Application A checks whether the user has an active local session.
 3. If no session exists, Application A generates a SAML AuthnRequest.
-4. Application A redirects the user's browser to AuthBridge.
-5. AuthBridge receives and validates the authentication request.
-6. AuthBridge checks whether the user already has an active IdP session.
-7. If no IdP session exists, AuthBridge displays its centralized login page.
+4. Application A redirects the user's browser to Citadel.
+5. Citadel receives and validates the authentication request.
+6. Citadel checks whether the user already has an active IdP session.
+7. If no IdP session exists, Citadel displays its centralized login page.
 8. The user enters credentials.
-9. AuthBridge verifies the credentials against its own user database.
+9. Citadel verifies the credentials against its own user database.
 10. Passwords are stored as Argon2id hashes and never included in SAML responses.
-11. AuthBridge creates an IdP session.
-12. AuthBridge generates a SAML Response containing approved identity attributes.
-13. AuthBridge digitally signs the response using its private signing key.
+11. Citadel creates an IdP session.
+12. Citadel generates a SAML Response containing approved identity attributes.
+13. Citadel digitally signs the response using its private signing key.
 14. The browser submits the response to Application A's ACS endpoint.
 15. Application A validates the response and assertion.
 16. Application A creates its own local application session.
@@ -144,28 +144,28 @@ After authenticating through Application A:
 
 1. The user opens Application B.
 2. Application B finds no active local session.
-3. Application B sends a SAML AuthnRequest to AuthBridge.
-4. AuthBridge identifies the existing active IdP session.
-5. AuthBridge does not ask the user to enter credentials again.
-6. AuthBridge generates a new SAML response for Application B.
+3. Application B sends a SAML AuthnRequest to Citadel.
+4. Citadel identifies the existing active IdP session.
+5. Citadel does not ask the user to enter credentials again.
+6. Citadel generates a new SAML response for Application B.
 7. Application B validates the response and creates its own local session.
 
 The user can access multiple applications without repeatedly entering credentials.
 
 **Important:** An IdP session and an SP's local application session are separate sessions.
 
-AuthBridge must not assume that an active IdP session automatically means every application has an active local session.
+Citadel must not assume that an active IdP session automatically means every application has an active local session.
 
 ## 3.4 Initial SAML Implementation
 
-Implement basic SAML 2.0 authentication between AuthBridge as the Identity Provider and registered applications as Service Providers.
+Implement basic SAML 2.0 authentication between Citadel as the Identity Provider and registered applications as Service Providers.
 
-1. AuthBridge generates a SAML Response with an assertion containing the user's ID, email and name.
-2. AuthBridge digitally signs the SAML Response, the assertion or both with its RSA private key, according to the selected SAML profile.
+1. Citadel generates a SAML Response with an assertion containing the user's ID, email and name.
+2. Citadel digitally signs the SAML Response, the assertion or both with its RSA private key, according to the selected SAML profile.
 3. The browser submits the response to the application's registered Assertion Consumer Service (ACS) endpoint.
 4. The application validates the response and assertion, then creates its own local session.
 
-An active AuthBridge session lets users access other registered applications without entering their credentials again. Keep the initial implementation focused on this flow and apply all essential SAML security validations in Section 4.
+An active Citadel session lets users access other registered applications without entering their credentials again. Keep the initial implementation focused on this flow and apply all essential SAML security validations in Section 4.
 
 ---
 
@@ -173,7 +173,7 @@ An active AuthBridge session lets users access other registered applications wit
 
 SAML response validation is a critical security responsibility.
 
-AuthBridge must generate standards-compliant SAML messages. Integrated Service Providers must independently validate them.
+Citadel must generate standards-compliant SAML messages. Integrated Service Providers must independently validate them.
 
 The implementation must account for:
 
@@ -194,10 +194,10 @@ The implementation must account for:
 
 ## 4.1 RSA Signing
 
-AuthBridge will use RSA-based XML digital signatures for SAML responses and/or assertions according to the selected SAML profile.
+Citadel will use RSA-based XML digital signatures for SAML responses and/or assertions according to the selected SAML profile.
 
-- AuthBridge holds the private signing key.
-- AuthBridge signs the relevant SAML XML.
+- Citadel holds the private signing key.
+- Citadel signs the relevant SAML XML.
 - Registered applications receive the corresponding trusted public X.509 certificate.
 - Service Providers verify signatures using the trusted certificate.
 
@@ -209,9 +209,7 @@ SAML assertion encryption can be considered separately when application requirem
 
 ## 4.2 Key Management
 
-RSA signing keys have not yet been generated.
-
-Generate the keys when implementing the SAML signing functionality.
+Generate the local RSA signing key and public certificate with the [Python script](../scripts/generate_saml_certificate.py). See the [README](../README.md#generate-a-local-saml-signing-certificate) for the command and file locations.
 
 Private keys must:
 
@@ -227,7 +225,7 @@ Public certificates may be shared with registered Service Providers.
 
 # 5. User and Identity Management
 
-AuthBridge owns the central user identity.
+Citadel owns the central user identity.
 
 ## 5.1 User Registration
 
@@ -258,7 +256,7 @@ Never return password hashes in API responses.
 
 ## 5.3 Identity Attributes
 
-AuthBridge may provide approved identity attributes through SAML assertions, such as:
+Citadel may provide approved identity attributes through SAML assertions, such as:
 
 - Central user ID.
 - Username.
@@ -276,7 +274,7 @@ For example, a central `admin` role must not automatically grant unrestricted ad
 
 # 6. Application Registration
 
-AuthBridge must maintain a registry of trusted Service Providers.
+Citadel must maintain a registry of trusted Service Providers.
 
 Each application should have its own configuration.
 
@@ -297,7 +295,7 @@ Expected information:
 - Entity IDs must be unique.
 - Application endpoints must be validated.
 - Only active registered applications can participate in authentication.
-- AuthBridge must not accept arbitrary ACS destinations.
+- Citadel must not accept arbitrary ACS destinations.
 - Application configurations must be protected from unauthorized modification.
 - Each application must have an independent identity and configuration.
 
@@ -307,11 +305,11 @@ Do not trust an application identifier merely because it appears in an incoming 
 
 # 7. Session Management
 
-AuthBridge must distinguish between central IdP sessions and application-local sessions.
+Citadel must distinguish between central IdP sessions and application-local sessions.
 
 ## 7.1 IdP Sessions
 
-An IdP session represents the user's authenticated session with AuthBridge.
+An IdP session represents the user's authenticated session with Citadel.
 
 It is responsible for enabling SSO across applications.
 
@@ -329,7 +327,7 @@ An IdP session should track relevant information such as:
 
 Each Service Provider maintains its own local session.
 
-AuthBridge maintains a record of application sessions for centralized tracking.
+Citadel maintains a record of application sessions for centralized tracking.
 
 An application session should be associated with:
 
@@ -348,7 +346,7 @@ User: Jay
 
 | Session | Status |
 |---|---|
-| AuthBridge IdP Session | ACTIVE |
+| Citadel IdP Session | ACTIVE |
 | Application A Session | LOGGED_OUT |
 | Application B Session | ACTIVE |
 
@@ -369,33 +367,33 @@ Example: The user logs out of Application A.
 Expected flow:
 
 1. Application A destroys only its own local session.
-2. Application A sends an authenticated logout event to AuthBridge.
-3. AuthBridge validates the event.
-4. AuthBridge updates the corresponding application session record.
-5. AuthBridge records an audit event.
+2. Application A sends an authenticated logout event to Citadel.
+3. Citadel validates the event.
+4. Citadel updates the corresponding application session record.
+5. Citadel records an audit event.
 6. The central IdP session remains active.
 7. Application B remains logged in.
 
 **Important:** Ordinary application-local logout must not initiate global SAML Single Logout.
 
-## 8.2 Centralized Logout from AuthBridge / SAML Single Logout
+## 8.2 Centralized Logout from Citadel / SAML Single Logout
 
-Centralized logout starts when the user clicks Logout in AuthBridge. It terminates the current IdP session and initiates logout for the active application sessions associated with it.
+Centralized logout starts when the user clicks Logout in Citadel. It terminates the current IdP session and initiates logout for the active application sessions associated with it.
 
 Expected flow:
 
-1. The user clicks Logout in AuthBridge.
-2. AuthBridge identifies the active IdP session.
-3. AuthBridge revokes its central IdP session.
-4. AuthBridge identifies all active application sessions associated with that user and IdP session.
-5. AuthBridge initiates SAML 2.0 Single Logout with participating Service Providers.
-6. AuthBridge sends a SAML LogoutRequest to each associated application's registered SLO endpoint.
+1. The user clicks Logout in Citadel.
+2. Citadel identifies the active IdP session.
+3. Citadel revokes its central IdP session.
+4. Citadel identifies all active application sessions associated with that user and IdP session.
+5. Citadel initiates SAML 2.0 Single Logout with participating Service Providers.
+6. Citadel sends a SAML LogoutRequest to each associated application's registered SLO endpoint.
 7. Each application validates the LogoutRequest.
 8. Each application destroys the corresponding local session.
 9. Each application returns a SAML LogoutResponse.
-10. AuthBridge validates the responses.
-11. AuthBridge records success or failure for each application.
-12. AuthBridge completes the global logout operation and records the audit event.
+10. Citadel validates the responses.
+11. Citadel records success or failure for each application.
+12. Citadel completes the global logout operation and records the audit event.
 
 ## 8.3 Partial Failure Handling
 
@@ -411,7 +409,7 @@ For example:
 
 Failure or unavailability of one application must not prevent logout processing for other applications.
 
-AuthBridge must:
+Citadel must:
 
 - Track each application's logout delivery separately.
 - Record timeouts and failures.
@@ -424,14 +422,14 @@ SAML Single Logout is the primary federation protocol for global logout. Applica
 ## 8.4 Initial Implementation Scope
 
 - Implement application-local logout.
-- Implement centralized logout initiated from AuthBridge using SAML 2.0 Single Logout.
+- Implement centralized logout initiated from Citadel using SAML 2.0 Single Logout.
 - Defer SP-initiated global logout, where a Service Provider starts logout across applications, to a later phase.
 
 ---
 
 # 9. Application Event APIs
 
-AuthBridge will initially expose two inbound application event endpoints.
+Citadel will initially expose two inbound application event endpoints.
 
 These endpoints are used by Service Providers to report application-level authentication activity.
 
@@ -544,7 +542,7 @@ Stores SAML federation settings for registered applications.
 
 ## 10.6 idp_sessions
 
-Stores central AuthBridge sessions.
+Stores central Citadel sessions.
 
 ## 10.7 application_sessions
 
@@ -574,7 +572,7 @@ Do not create production tables through ad-hoc startup table creation.
 
 # 11. Audit Logging
 
-AuthBridge must maintain centralized audit records.
+Citadel must maintain centralized audit records.
 
 Events should include:
 
@@ -638,7 +636,7 @@ Maintain a modular, layered backend.
 Expected structure:
 
 ```text
-authbridge/
+citadel/
 │
 ├── app/
 │   ├── main.py
@@ -822,24 +820,24 @@ Expected modules:
 - SLO delivery status.
 - Failed authentication monitoring.
 
-The frontend should consume authenticated AuthBridge APIs.
+The frontend should consume authenticated Citadel APIs.
 
 ## 16.1 Implementation Order
 
-Start with AuthBridge's own authentication APIs and verify the full flow through the API:
+Start with Citadel's own authentication APIs and verify the full flow through the API:
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /auth/register` | Create a user account and store an Argon2id password hash. |
 | `POST /auth/login` | Verify credentials, create an IdP session, and set the browser's session cookie. |
 | `GET /auth/me` | Validate the session and return the signed-in user's public account details. |
-| `POST /auth/logout` | Revoke the current AuthBridge session and clear its cookie. |
+| `POST /auth/logout` | Revoke the current Citadel session and clear its cookie. |
 
 After this milestone, verify federation with a manually registered dummy Service Provider. Build the admin panel in a later phase.
 
 ## 16.2 Admin Access and Application Onboarding
 
-Admins sign in through the same AuthBridge login flow as other users. Public registration creates regular users. Provision the first admin through a trusted setup process. Each admin API must validate the session and enforce the AuthBridge admin role on the backend.
+Admins sign in through the same Citadel login flow as other users. Public registration creates regular users. Provision the first admin through a trusted setup process. Each admin API must validate the session and enforce the Citadel admin role on the backend.
 
 The first admin panel feature will be application onboarding:
 
@@ -849,7 +847,7 @@ The first admin panel feature will be application onboarding:
 | `/admin/applications/new` | `POST /api/v1/applications` | Register an application with its name, SP Entity ID, ACS URL, SLO URL and public certificate where required. |
 | `/admin/applications/{id}` | `GET /api/v1/applications/{id}` | Show the saved configuration and setup instructions for the application developer. |
 
-The setup instructions should link to AuthBridge's IdP metadata, list the agreed SAML attributes, and explain how the application handles SAML login, logout, and authenticated session events.
+The setup instructions should link to Citadel's IdP metadata, list the agreed SAML attributes, and explain how the application handles SAML login, logout, and authenticated session events.
 
 ---
 
@@ -857,7 +855,7 @@ The setup instructions should link to AuthBridge's IdP metadata, list the agreed
 
 Treat this document as the architectural source of truth.
 
-While implementing AuthBridge, follow these rules:
+While implementing Citadel, follow these rules:
 
 1. Understand the existing project before modifying files.
 2. Do not replace existing working code without a reason.
@@ -883,7 +881,7 @@ While implementing AuthBridge, follow these rules:
 22. Defer advanced features and optimization until the basic flow works.
 23. Apply all essential security validations from the first implementation.
 24. Add advanced features incrementally.
-25. Keep implementation decisions aligned with the existing AuthBridge architecture.
+25. Keep implementation decisions aligned with the existing Citadel architecture.
 26. Keep the design simple and introduce infrastructure only when a concrete requirement justifies it.
 
 ## Implementation Workflow
@@ -906,34 +904,16 @@ Do not move to the next major feature until the current feature has been reviewe
 
 # 18. Current Development Status
 
-The following work has been started:
-
-- Python virtual environment configured.
-- FastAPI installed.
-- SQLAlchemy installed.
-- PostgreSQL driver installed.
-- Alembic installed.
-- Pydantic Settings installed.
-- Cryptography package installed.
-- Argon2 package installed.
-- Pytest and HTTPX installed.
-- FastAPI application initialized.
-- Database connection configured through `.env`.
-- Neon PostgreSQL connection tested.
-- Initial user model created or being developed.
-- Alembic initialized and configured.
-
-RSA signing keys have not yet been generated.
-
-Do not assume that a migration has been generated or applied until the existing project state confirms it.
-
-Codex must inspect the repository before continuing.
+- Citadel registration, login, current-user lookup, and logout are implemented in FastAPI, with corresponding Next.js pages.
+- Alembic migrations define the `users` and `idp_sessions` tables. Each environment applies the migrations to its own database.
+- A local script generates an encrypted RSA signing key and a public X.509 certificate for the SAML demo.
+- The next milestone is onboarding a dummy Service Provider and publishing IdP metadata, followed by SAML sign-in and centralized logout.
 
 ---
 
 # 19. Definition of the Finished Product
 
-AuthBridge should ultimately function as a centralized IAM platform capable of:
+Citadel should ultimately function as a centralized IAM platform capable of:
 
 1. Registering and managing users.
 2. Authenticating users centrally.
@@ -950,4 +930,4 @@ AuthBridge should ultimately function as a centralized IAM platform capable of:
 
 **Final product definition:**
 
-AuthBridge is a centralized Identity and Access Management platform that provides SAML 2.0-based Single Sign-On, federated identity management, independent application session tracking, Single Logout, and centralized security auditing for multiple applications.
+Citadel is a centralized Identity and Access Management platform that provides SAML 2.0-based Single Sign-On, federated identity management, independent application session tracking, Single Logout, and centralized security auditing for multiple applications.
