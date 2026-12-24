@@ -1,22 +1,23 @@
+from pathlib import Path
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     DATABASE_URL: str
 
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(
+        env_file=Path(__file__).resolve().parents[1] / ".env",
+        env_file_encoding="utf-8",
+    )
 
 
 settings = Settings()
 
 
-engine = create_engine(
-    settings.DATABASE_URL,
-    echo=True
-)
+engine = create_engine(settings.DATABASE_URL, hide_parameters=True)
 
 
 SessionLocal = sessionmaker(

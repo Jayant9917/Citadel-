@@ -824,7 +824,32 @@ Expected modules:
 
 The frontend should consume authenticated AuthBridge APIs.
 
-The dashboard is not the first implementation priority. Establish the backend and federation foundation first.
+## 16.1 Implementation Order
+
+Start with AuthBridge's own authentication APIs and verify the full flow through the API:
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /auth/register` | Create a user account and store an Argon2id password hash. |
+| `POST /auth/login` | Verify credentials, create an IdP session, and set the browser's session cookie. |
+| `GET /auth/me` | Validate the session and return the signed-in user's public account details. |
+| `POST /auth/logout` | Revoke the current AuthBridge session and clear its cookie. |
+
+After this milestone, verify federation with a manually registered dummy Service Provider. Build the admin panel in a later phase.
+
+## 16.2 Admin Access and Application Onboarding
+
+Admins sign in through the same AuthBridge login flow as other users. Public registration creates regular users. Provision the first admin through a trusted setup process. Each admin API must validate the session and enforce the AuthBridge admin role on the backend.
+
+The first admin panel feature will be application onboarding:
+
+| Admin page | Planned API | Purpose |
+|---|---|---|
+| `/admin/applications` | `GET /api/v1/applications` | List registered applications. |
+| `/admin/applications/new` | `POST /api/v1/applications` | Register an application with its name, SP Entity ID, ACS URL, SLO URL and public certificate where required. |
+| `/admin/applications/{id}` | `GET /api/v1/applications/{id}` | Show the saved configuration and setup instructions for the application developer. |
+
+The setup instructions should link to AuthBridge's IdP metadata, list the agreed SAML attributes, and explain how the application handles SAML login, logout, and authenticated session events.
 
 ---
 

@@ -5,3 +5,5 @@ alembic
 pydantic-settings
 email-validator
 psycopg[binary]
+argon2-cffi
+cryptography
