@@ -1,0 +1,2 @@
+pip install email-validator
+alembic init alembic

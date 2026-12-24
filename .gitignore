@@ -1,0 +1,29 @@
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+/keys/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python environments, bytecode, caches, and build output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
