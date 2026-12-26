@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 export default function AccountPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function AccountPage() {
         });
         if (controller.signal.aborted) return;
         if (response.status === 401) {
-          router.replace("/login");
+          router.replace("/login?notice=sign-in-required");
           return;
         }
         if (!response.ok) throw new Error("Account request failed");
@@ -72,6 +73,11 @@ export default function AccountPage() {
               <dd className="mt-1 wrap-break-word">{user.email}</dd>
             </div>
           </dl>
+        )}
+        {user && (
+          <Link href="/activity" className="mt-6 inline-block text-sm font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-4 hover:decoration-indigo-700">
+            View sign-in activity
+          </Link>
         )}
         {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{error}</p>}
         {user && (

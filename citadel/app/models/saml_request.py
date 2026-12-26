@@ -14,4 +14,5 @@ class ConsumedSamlRequest(Base):
         ForeignKey("applications.id", ondelete="CASCADE"), primary_key=True
     )
     request_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

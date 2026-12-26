@@ -11,8 +11,12 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const [notice, setNotice] = useState(null);
 
-  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    setReady(true);
+    setNotice(new URLSearchParams(window.location.search).get("notice"));
+  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -51,7 +55,7 @@ export default function LoginPage() {
         window.location.replace(`/api/iam/login?${params}`);
         return;
       }
-      router.replace("/account");
+      router.replace("/activity");
     } catch {
       setError("Couldn’t reach Citadel. Check your connection and try again.");
     } finally {
@@ -61,6 +65,14 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
+      {(notice === "registered" || notice === "sign-in-required") && (
+        <aside role="status" className="fixed right-4 top-4 z-10 flex max-w-[calc(100%-2rem)] items-start gap-4 rounded-xl border border-indigo-200 bg-white p-4 text-sm text-slate-800 shadow-md sm:max-w-sm">
+          <p>{notice === "registered"
+            ? "Account created. Sign in to continue."
+            : "New to Citadel? Register first. If you already have an account, sign in below."}</p>
+          <button type="button" onClick={() => setNotice(null)} className="font-semibold text-indigo-700">Dismiss</button>
+        </aside>
+      )}
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
         <p className="mb-3 text-sm font-semibold text-indigo-700">Citadel</p>
         <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const inputClass = "mt-2 w-full rounded-lg border border-slate-400 px-3 py-2.5 outline-offset-4 focus-visible:outline-2 focus-visible:outline-indigo-600";
 
@@ -21,9 +22,9 @@ function errorMessage(response, body) {
 }
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [email, setEmail] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => setReady(true), []);
@@ -49,7 +50,7 @@ export default function RegisterPage() {
         return;
       }
       form.reset();
-      setEmail(body.email);
+      router.replace("/login?notice=registered");
     } catch {
       setError("Couldn’t reach Citadel. Check your connection and try again.");
     } finally {
@@ -61,14 +62,7 @@ export default function RegisterPage() {
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
         <p className="mb-3 text-sm font-semibold text-indigo-700">Citadel</p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {email ? "Account created" : "Create your account"}
-        </h1>
-        {email ? (
-          <p role="status" className="mt-4 wrap-break-word text-slate-700">
-            Your Citadel account for <strong>{email}</strong> is ready.
-          </p>
-        ) : (
+        <h1 className="text-3xl font-semibold tracking-tight">Create your account</h1>
           <form method="post" onSubmit={handleSubmit} className="mt-7 space-y-5">
             <label className="block text-sm font-medium">
               Full name
@@ -91,9 +85,8 @@ export default function RegisterPage() {
             </button>
             {!ready && <p role="status" className="text-sm text-slate-600">Waiting for the registration form to load. If it stays disabled, refresh this page with JavaScript enabled.</p>}
           </form>
-        )}
         <div className="mt-5 text-sm text-slate-700">
-          {!email && <span className="mr-2">Already have an account?</span>}
+          <span className="mr-2">Already have an account?</span>
           <Link
             href="/login"
             className="inline-flex rounded-lg border border-slate-300 px-3 py-2 font-semibold text-indigo-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600"

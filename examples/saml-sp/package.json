@@ -1,10 +1,10 @@
 {
-  "name": "citadel-demo-app-c",
+  "name": "citadel-demo-saml-sp",
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.mjs",
-    "start:app-d": "node server.mjs app-d"
+    "start": "node --env-file-if-exists=.env.local server.mjs",
+    "start:app-d": "node --env-file-if-exists=.env.local server.mjs app-d"
   },
   "dependencies": {
     "@node-saml/node-saml": "^5.2.0",

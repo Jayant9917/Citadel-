@@ -104,7 +104,7 @@ def saml_login(
         raise HTTPException(status_code=400, detail="SAML authentication request has expired.")
     html, nonce = build_post_form(app.acs_url, signed_response, relay_state)
     db.execute(delete(ConsumedSamlRequest).where(ConsumedSamlRequest.expires_at <= now))
-    db.add(ConsumedSamlRequest(application_id=app.id, request_id=authn_request.id, expires_at=expires_at))
+    db.add(ConsumedSamlRequest(application_id=app.id, request_id=authn_request.id, user_id=user.id, expires_at=expires_at))
     try:
         db.commit()
     except IntegrityError:

@@ -1,4 +1,5 @@
 from pathlib import Path
+from pydantic import Field
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
@@ -17,6 +18,7 @@ class Settings(BaseSettings):
     CITADEL_SAML_PRIVATE_KEY_PATH: Path = Path("keys/citadel-signing.key")
     CITADEL_SAML_PRIVATE_KEY_PASSPHRASE: SecretStr | None = None
     CITADEL_LOGIN_PAGE_URL: AnyHttpUrl = "http://localhost:3000/login"
+    CITADEL_APP_EVENT_TOKENS: dict[str, SecretStr] = Field(default_factory=dict)
 
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",

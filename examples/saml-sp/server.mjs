@@ -19,6 +19,8 @@ const entityId = process.env[`${envPrefix}_ENTITY_ID`] ?? `urn:citadel:${appId}`
 const callbackUrl = `http://localhost:${port}/api/iam/callback`;
 const idpIssuer = process.env.CITADEL_IDP_ENTITY_ID ?? "urn:citadel:idp:local";
 const entryPoint = process.env.CITADEL_IDP_ENTRY_POINT ?? "http://localhost:8000/api/iam/login";
+const eventToken = process.env[`${envPrefix}_EVENT_TOKEN`];
+const eventUrl = new URL("/api/v1/events/login", entryPoint);
 const certificatePath = process.env.CITADEL_IDP_CERT_PATH ??
   new URL("../../keys/citadel-signing.crt", import.meta.url);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -79,7 +81,8 @@ function page(content) {
 app.get("/", (request, response) => {
   const user = request.session.user;
   response.send(page(user
-    ? `<p>Signed in as <strong>${escapeHtml(user.name)}</strong> (${escapeHtml(user.email)}).</p>`
+    ? `<p>Signed in as <strong>${escapeHtml(user.name)}</strong> (${escapeHtml(user.email)}).</p>
+      <p>Citadel login report: ${request.session.loginReported ? "Received" : "Not confirmed"}</p>`
     : '<p><a href="/api/iam/login">Sign in with Citadel</a></p>'));
 });
 
@@ -142,6 +145,21 @@ app.post("/api/iam/callback", express.urlencoded({ extended: false, limit: "128k
   await promisify(request.session.regenerate).call(request.session);
   request.session.user = { id, email, name };
   await promisify(request.session.save).call(request.session);
+  if (eventToken) {
+    try {
+      const report = await fetch(eventUrl, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${eventToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ entity_id: entityId, request_id: pending.requestId, user_id: id }),
+        redirect: "error",
+        signal: AbortSignal.timeout(5000),
+      });
+      request.session.loginReported = report.status === 204;
+    } catch {
+      request.session.loginReported = false;
+    }
+    await promisify(request.session.save).call(request.session);
+  }
   response.redirect(303, "/");
 });
 

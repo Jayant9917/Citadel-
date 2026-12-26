@@ -14,7 +14,8 @@ The project is also a hands-on way to learn Python and FastAPI through a real sy
 | SAML metadata | `GET /api/iam/metadata` publishes the IdP Entity ID, SSO URL and public X.509 certificate as XML. A local Python script generates the signing files. |
 | SAML sign-in | Citadel accepts a login request for a registered test app, reuses the central session or redirects to sign-in, and returns a signed assertion. |
 | Demo Service Providers | Applications C and D are local Express instances with separate registrations and sessions. They demonstrate reuse of Citadel’s central session. |
-| Application events and admin onboarding | Planned. See the [project specification](docs/CITADEL_PROJECT_SPEC.md) for the full design. |
+| Application sign-in activity | Demo apps report successful callbacks through an authenticated API. Citadel displays reports for the signed-in user. |
+| Logout reporting, centralized logout, and admin onboarding | Planned. See the [project specification](docs/CITADEL_PROJECT_SPEC.md) for the full design. |
 
 ## How centralized sign-in will work
 
@@ -74,7 +75,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). It redirects to `/login`. Choose **Create an account** or go directly to [`/register`](http://localhost:3000/register).
+Open [http://localhost:3000](http://localhost:3000) to register. After creating an account, Citadel takes you to login and then to **Sign-in activity**, where you can see the registered applications. If you have an account already, choose **Sign in**. Use **Account** in the top-right to view your profile or sign out.
 
 Next.js forwards the authentication API requests to FastAPI at `http://127.0.0.1:8000`. If FastAPI is running on another port or host, set `CITADEL_API_ORIGIN` in the frontend terminal before starting Next.js. Use `localhost` for the local frontend and HTTPS in deployment so the Secure session cookie works as intended.
 
@@ -90,6 +91,16 @@ Next.js forwards the authentication API requests to FastAPI at `http://127.0.0.1
 To follow the flow, register and sign in, then refresh `/account`. In **DevTools → Network**, select `GET /auth/me` and inspect the cookie in the request headers. Click **Sign out**, then reopen `/account`. The expected result is a `401` from `/auth/me` and a redirect to login.
 
 ## How the code fits together
+
+| Folder | Purpose |
+|---|---|
+| `citadel/app/` | FastAPI routes, models, repositories, services, and SAML handling. |
+| `frontend/` | Next.js and React pages for registration, login, activity, and account. |
+| `alembic/` | Database migrations. Run Alembic from the repository root. |
+| `examples/saml-sp/` | [Shared Express SAML demo](examples/saml-sp/README.md) with separate App C and App D profiles. |
+| `scripts/` | Local setup helpers, including the signing certificate generator. |
+| `tests/` | Backend tests for authentication, federation, and application activity. |
+| `docs/` | Architecture and project specification. |
 
 - [Frontend](frontend/app) contains the Next.js registration, login, and account pages.
 - [API routes](citadel/app/api/auth.py) receive requests. Pydantic validates the input, and FastAPI’s `Depends()` provides the database session or the current user.
@@ -139,7 +150,7 @@ App C sends an unsigned SAML `AuthnRequest` through HTTP-Redirect to `GET /api/i
 Keep Citadel’s FastAPI and Next.js servers running. In a third PowerShell terminal, from the repository root:
 
 ```powershell
-Set-Location examples/app-c
+Set-Location examples/saml-sp
 npm.cmd ci
 npm.cmd start
 ```
@@ -156,9 +167,15 @@ Register the second Service Provider from `D:\2026\citadel` or your clone's `cit
 ./.venv/Scripts/python.exe -m app.commands.register_application --name "App D" --entity-id "urn:citadel:app-d" --acs-url "http://localhost:4001/api/iam/callback"
 ```
 
-In another terminal, run `npm.cmd run start:app-d` from `examples/app-c`. Sign into [App C](http://localhost:4000) first. In the same browser profile, open [App D](http://localhost:4001) and click **Sign in with Citadel**. An active Citadel session lets App D sign in without a second password prompt. Each app validates its own SAML response and uses a distinct local cookie.
+In another terminal, run `npm.cmd run start:app-d` from `examples/saml-sp`. Sign into [App C](http://localhost:4000) first. In the same browser profile, open [App D](http://localhost:4001) and click **Sign in with Citadel**. An active Citadel session lets App D sign in without a second password prompt. Each app validates its own SAML response and uses a distinct local cookie.
 
 The SAML tests exercise the request, central login, form response, signature, and replay checks locally with a temporary certificate. Run them with `pytest tests/test_saml_login.py` using the test setup below.
+
+## View callback activity in Citadel
+
+Run `./citadel/.venv/Scripts/python.exe -m alembic upgrade head` from the repository root. Set `CITADEL_APP_EVENT_TOKENS` in `citadel/app/.env` to a JSON object keyed by app Entity ID, as shown in `citadel/app/.env.example`. Use a different random token for each app. For each demo server, set `APP_C_EVENT_TOKEN` or `APP_D_EVENT_TOKEN` in its own terminal to the corresponding token before starting it. Restart FastAPI and Next.js.
+
+Start a fresh sign-in from an app’s `/api/iam/login`. After the callback verifies the SAML assertion and saves the local session, the demo server sends `POST /api/v1/events/login` to Citadel. The app page shows whether Citadel acknowledged the report. Open [Sign-in activity](http://localhost:3000/activity) or follow **View sign-in activity** from your account. Click **Refresh** to reload your reports. The table shows confirmed sign-ins received since reporting was enabled.
 
 ## Run the tests
 
