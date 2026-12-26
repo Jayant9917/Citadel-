@@ -7,3 +7,5 @@ email-validator
 psycopg[binary]
 argon2-cffi
 cryptography
+pysaml2>=7.5,<8
+signxml>=4,<5

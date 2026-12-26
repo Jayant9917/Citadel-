@@ -1,0 +1,14 @@
+{
+  "name": "citadel-demo-app-c",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "start:app-d": "node server.mjs app-d"
+  },
+  "dependencies": {
+    "@node-saml/node-saml": "^5.2.0",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
+  }
+}

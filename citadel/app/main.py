@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app.api.auth import router as auth_router
 from app.api.database import router as database_router
+from app.api.iam import router as iam_router
 
 app = FastAPI(
     title="Citadel",
@@ -12,6 +13,7 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(database_router)
+app.include_router(iam_router)
 
 
 @app.exception_handler(RequestValidationError)

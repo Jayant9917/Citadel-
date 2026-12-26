@@ -3,7 +3,9 @@ from logging.config import fileConfig
 from sqlalchemy import pool, create_engine
 
 from app.database.connection import Base, settings
+from app.models.application import Application
 from app.models.idp_session import IdpSession
+from app.models.saml_request import ConsumedSamlRequest
 from app.models.user import User
 
 from alembic import context

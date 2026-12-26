@@ -907,7 +907,11 @@ Do not move to the next major feature until the current feature has been reviewe
 - Citadel registration, login, current-user lookup, and logout are implemented in FastAPI, with corresponding Next.js pages.
 - Alembic migrations define the `users` and `idp_sessions` tables. Each environment applies the migrations to its own database.
 - A local script generates an encrypted RSA signing key and a public X.509 certificate for the SAML demo.
-- The next milestone is onboarding a dummy Service Provider and publishing IdP metadata, followed by SAML sign-in and centralized logout.
+- `GET /api/iam/metadata` publishes the Identity Provider descriptor, public signing certificate, and SAML login endpoint.
+- Citadel can register a test Service Provider from the command line. `GET /api/iam/login` accepts the initial HTTP-Redirect request profile and sends the signed assertion by browser POST to the registered ACS.
+- Application C is an independent Express test Service Provider. Its ACS at `POST /api/iam/callback` validates Citadel’s signed assertion before creating a local session.
+- Application D runs a second instance of the Express Service Provider with its own Entity ID, ACS and local session cookie. It demonstrates reuse of the Citadel session across applications.
+- The next milestone is tracking application sessions through authenticated events, followed by centralized logout.
 
 ---
 

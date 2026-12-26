@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 const inputClass = "mt-2 w-full rounded-lg border border-slate-400 px-3 py-2.5 outline-offset-4 focus-visible:outline-2 focus-visible:outline-indigo-600";
@@ -24,6 +24,9 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => setReady(true), []);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -83,9 +86,10 @@ export default function RegisterPage() {
               </span>
             </label>
             {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
-            <button type="submit" disabled={submitting} className="w-full rounded-lg bg-indigo-700 px-4 py-3 font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600 disabled:bg-indigo-400">
+            <button type="submit" disabled={!ready || submitting} className="w-full rounded-lg bg-indigo-700 px-4 py-3 font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600 disabled:bg-indigo-400">
               {submitting ? "Creating account…" : "Create account"}
             </button>
+            {!ready && <p role="status" className="text-sm text-slate-600">Waiting for the registration form to load. If it stays disabled, refresh this page with JavaScript enabled.</p>}
           </form>
         )}
         <div className="mt-5 text-sm text-slate-700">

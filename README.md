@@ -11,8 +11,10 @@ The project is also a hands-on way to learn Python and FastAPI through a real sy
 | Citadel account registration | Implemented. Validates and normalizes signup data, stores an Argon2id password hash, and rejects duplicate emails. |
 | Central sign-in and account page | Implemented. Login creates a server-side session and sends an HTTP-only cookie. The account page uses `GET /auth/me` to read the signed-in user, including after a refresh. |
 | Citadel sign-out | Implemented. Revokes the current central session and expires its browser cookie. |
-| SAML signing material | A local Python script generates an encrypted RSA private key and a public X.509 certificate. |
-| SAML federation, application events, and admin onboarding | Planned. See the [project specification](docs/CITADEL_PROJECT_SPEC.md) for the full design. |
+| SAML metadata | `GET /api/iam/metadata` publishes the IdP Entity ID, SSO URL and public X.509 certificate as XML. A local Python script generates the signing files. |
+| SAML sign-in | Citadel accepts a login request for a registered test app, reuses the central session or redirects to sign-in, and returns a signed assertion. |
+| Demo Service Providers | Applications C and D are local Express instances with separate registrations and sessions. They demonstrate reuse of Citadel’s central session. |
+| Application events and admin onboarding | Planned. See the [project specification](docs/CITADEL_PROJECT_SPEC.md) for the full design. |
 
 ## How centralized sign-in will work
 
@@ -108,9 +110,55 @@ The script uses Python’s `cryptography` library, so the OpenSSL command-line t
 | File | Purpose |
 |---|---|
 | `keys/citadel-signing.key` | Encrypted RSA private key. Citadel will use it to sign SAML messages. Keep it and its passphrase private. |
-| `keys/citadel-signing.crt` | Self-signed public certificate for the local demo. The future metadata endpoint will publish it so the dummy app can verify Citadel’s signatures. |
+| `keys/citadel-signing.crt` | Self-signed public certificate for the local demo. The metadata endpoint publishes it so the dummy app can configure signature verification. |
 
 The `keys/` directory is ignored by Git. Keep the passphrase outside the repository. The SAML signing certificate serves a separate purpose from the website’s HTTPS certificate.
+
+## View SAML metadata
+
+With FastAPI running, open [http://localhost:8000/api/iam/metadata](http://localhost:8000/api/iam/metadata). The XML describes Citadel as an Identity Provider and includes the configured Entity ID, public signing certificate, and SSO URL using the HTTP-Redirect binding. The route returns `503` if the certificate file is missing, unreadable, or invalid.
+
+Override `CITADEL_SAML_ENTITY_ID`, `CITADEL_SAML_SSO_URL`, and `CITADEL_SAML_CERTIFICATE_PATH` in `citadel/app/.env` as needed. Relative certificate paths resolve from the repository root.
+
+## Register a test app and configure SAML sign-in
+
+From the repository root, apply the migration:
+
+```powershell
+./citadel/.venv/Scripts/python.exe -m alembic upgrade head
+Set-Location citadel
+./.venv/Scripts/python.exe -m app.commands.register_application --name "App C" --entity-id "urn:citadel:app-c" --acs-url "http://localhost:4000/api/iam/callback"
+```
+
+Set `CITADEL_SAML_PRIVATE_KEY_PASSPHRASE` in your local ignored `citadel/app/.env` to the passphrase you chose when generating the key. Restart FastAPI and Next.js after configuring the signing key and login rewrite.
+
+App C sends an unsigned SAML `AuthnRequest` through HTTP-Redirect to `GET /api/iam/login`. Its destination is the SSO endpoint listed in Citadel’s metadata. Citadel checks the issuer, request ID, timestamp, destination, and callback configuration. It returns a signed assertion with name, email, and user ID, which the browser POSTs to the registered ACS. Each request ID can be used once within its validity window.
+
+### Run Application C
+
+Keep Citadel’s FastAPI and Next.js servers running. In a third PowerShell terminal, from the repository root:
+
+```powershell
+Set-Location examples/app-c
+npm.cmd ci
+npm.cmd start
+```
+
+Open [http://localhost:4000](http://localhost:4000) and click **Sign in with Citadel**. Citadel prompts for credentials if the browser has no central session. The browser then POSTs to App C’s `/api/iam/callback`. App C validates the signed assertion and sets its own cookie before displaying the signed-in user. Use `localhost` consistently for this loopback demo.
+
+App C loads only the public certificate at `keys/citadel-signing.crt`. You can override that path with `CITADEL_IDP_CERT_PATH`, the expected issuer with `CITADEL_IDP_ENTITY_ID`, and the sign-in URL with `CITADEL_IDP_ENTRY_POINT`. The app uses in-memory sessions for local testing.
+
+### Verify Single Sign-On with Application D
+
+Register the second Service Provider from `D:\2026\citadel` or your clone's `citadel` directory:
+
+```powershell
+./.venv/Scripts/python.exe -m app.commands.register_application --name "App D" --entity-id "urn:citadel:app-d" --acs-url "http://localhost:4001/api/iam/callback"
+```
+
+In another terminal, run `npm.cmd run start:app-d` from `examples/app-c`. Sign into [App C](http://localhost:4000) first. In the same browser profile, open [App D](http://localhost:4001) and click **Sign in with Citadel**. An active Citadel session lets App D sign in without a second password prompt. Each app validates its own SAML response and uses a distinct local cookie.
+
+The SAML tests exercise the request, central login, form response, signature, and replay checks locally with a temporary certificate. Run them with `pytest tests/test_saml_login.py` using the test setup below.
 
 ## Run the tests
 
@@ -126,7 +174,5 @@ The authentication tests use isolated SQLite databases. To check the frontend pr
 
 ## Roadmap
 
-1. Register a dummy Service Provider and publish Citadel’s IdP metadata at `GET /api/iam/metadata`.
-2. Complete the SAML sign-in round trip and validate the signed response at the dummy app’s ACS. Add a second app to demonstrate Single Sign-On.
-3. Track local app sessions through authenticated login and logout events, then implement Citadel-initiated SAML Single Logout and per-app delivery results.
-4. Add the admin panel for onboarding applications, viewing sessions and audit logs, and monitoring logout outcomes. The backend will enforce the Citadel admin role on administrative APIs.
+1. Track local app sessions through authenticated login and logout events, then implement Citadel-initiated SAML Single Logout and per-app delivery results.
+2. Add the admin panel for onboarding applications, viewing sessions and audit logs, and monitoring logout outcomes. The backend will enforce the Citadel admin role on administrative APIs.

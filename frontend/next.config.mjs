@@ -10,6 +10,7 @@ export default {
       { source: "/auth/login", destination: new URL("/auth/login", apiOrigin).href },
       { source: "/auth/me", destination: new URL("/auth/me", apiOrigin).href },
       { source: "/auth/logout", destination: new URL("/auth/logout", apiOrigin).href },
+      { source: "/api/iam/login", destination: new URL("/api/iam/login", apiOrigin).href },
     ];
   },
 };
