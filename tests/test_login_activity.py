@@ -35,6 +35,16 @@ def test_login_activity_requires_app_credentials_and_is_account_scoped(auth_api,
     assert client.post("/auth/login", json=registered_user).status_code == 200
     activity = client.get("/api/v1/events/me").json()
     assert len(activity) == 1 and activity[0]["application"] == "Test App"
+    assert activity[0]["logged_out_at"] is None
+    logout_path = "/api/v1/events/logout"
+    assert client.post(logout_path, json=report).status_code == 401
+    assert client.post(logout_path, json={**report, "request_id": "_unknown"}, headers=headers).status_code == 409
+    assert client.post(logout_path, json=report, headers=headers).status_code == 204
+    updated = client.get("/api/v1/events/me").json()
+    assert updated[0]["logged_out_at"] is not None
+    assert client.post(logout_path, json=report, headers=headers).status_code == 204
+    assert client.get("/api/v1/events/me").json() == updated
+    assert client.get("/auth/me").status_code == 200
     other = {"email": "another@example.com", "password": "sample-other-password"}
     assert client.post("/auth/register", json={"name": "Other", **other}).status_code == 201
     assert client.post("/auth/login", json=other).status_code == 200

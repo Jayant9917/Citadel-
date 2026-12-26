@@ -5,6 +5,7 @@ from sqlalchemy import pool, create_engine
 from app.database.connection import Base, settings
 from app.models.application import Application
 from app.models.application_login import ApplicationLogin
+from app.models.global_logout import GlobalLogout, LogoutDelivery
 from app.models.idp_session import IdpSession
 from app.models.saml_request import ConsumedSamlRequest
 from app.models.user import User

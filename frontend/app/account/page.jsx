@@ -37,20 +37,23 @@ export default function AccountPage() {
     return () => controller.abort();
   }, [router]);
 
-  async function handleLogout() {
+  async function handleLogout(acrossApps = false) {
     if (signingOut) return;
 
     setSigningOut(true);
     setError("");
     try {
-      const response = await fetch("/auth/logout", {
+      const response = await fetch(acrossApps ? "/api/iam/logout" : "/auth/logout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
-      if (response.status !== 204) throw new Error("Logout request failed");
+      if (!response.ok) throw new Error("Logout request failed");
+      const result = acrossApps ? await response.json() : null;
 
       setUser(null);
-      router.replace("/login");
+      router.replace(result
+        ? `/login?notice=${result.pending_app_sessions || result.failed_app_sessions ? "logout-partial" : "logout-complete"}`
+        : "/login");
     } catch {
       setError("Couldn’t sign out. Try again.");
       setSigningOut(false);
@@ -79,15 +82,26 @@ export default function AccountPage() {
             View sign-in activity
           </Link>
         )}
+        {user && (
+          <Link href="/admin/applications" className="mt-3 block text-sm font-semibold text-indigo-700 underline underline-offset-4">
+            Application administration
+          </Link>
+        )}
         {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{error}</p>}
         {user && (
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => handleLogout()}
             disabled={signingOut}
             className="mt-7 w-full rounded-lg bg-indigo-700 px-4 py-3 font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600 disabled:bg-indigo-400"
           >
             {signingOut ? "Signing out…" : "Sign out"}
+          </button>
+        )}
+        {user && (
+          <button type="button" disabled={signingOut} onClick={() => handleLogout(true)}
+            className="mt-3 w-full rounded-lg border border-slate-300 px-4 py-3 font-semibold text-indigo-700 hover:bg-slate-50 disabled:opacity-50">
+            Sign out across apps
           </button>
         )}
         {!user && !error && <p role="status" className="mt-4 text-slate-700">Loading your account…</p>}

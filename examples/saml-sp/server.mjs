@@ -17,10 +17,15 @@ const { name: appName, port: defaultPort, key: envPrefix } = profiles[appId];
 const port = Number(process.env[`${envPrefix}_PORT`] ?? defaultPort);
 const entityId = process.env[`${envPrefix}_ENTITY_ID`] ?? `urn:citadel:${appId}`;
 const callbackUrl = `http://localhost:${port}/api/iam/callback`;
+const cookieName = `citadel_demo_${appId.replace("-", "_")}`;
+const sessionStore = new session.MemoryStore();
 const idpIssuer = process.env.CITADEL_IDP_ENTITY_ID ?? "urn:citadel:idp:local";
 const entryPoint = process.env.CITADEL_IDP_ENTRY_POINT ?? "http://localhost:8000/api/iam/login";
+const activityUrl = new URL(process.env.CITADEL_ACTIVITY_URL ?? "http://localhost:3000/activity");
+if (!["http:", "https:"].includes(activityUrl.protocol)) {
+  throw new Error("CITADEL_ACTIVITY_URL must use HTTP or HTTPS.");
+}
 const eventToken = process.env[`${envPrefix}_EVENT_TOKEN`];
-const eventUrl = new URL("/api/v1/events/login", entryPoint);
 const certificatePath = process.env.CITADEL_IDP_CERT_PATH ??
   new URL("../../keys/citadel-signing.crt", import.meta.url);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -51,14 +56,15 @@ app.disable("x-powered-by");
 app.use((_request, response, next) => {
   response.set({
     "Cache-Control": "no-store",
-    "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "Content-Security-Policy": `default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' ${activityUrl.origin}`,
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
   });
   next();
 });
 app.use(session({
-  name: `citadel_demo_${appId.replace("-", "_")}`,
+  store: sessionStore,
+  name: cookieName,
   secret: randomBytes(32).toString("base64url"),
   resave: false,
   saveUninitialized: false,
@@ -78,11 +84,34 @@ function page(content) {
     <title>${appName}</title></head><body><main><h1>${appName}</h1>${content}</main></body></html>`;
 }
 
+async function reportSessionEvent(event, userId, requestId) {
+  if (!eventToken || !requestId) return false;
+  try {
+    const report = await fetch(new URL(`/api/v1/events/${event}`, entryPoint), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${eventToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ entity_id: entityId, request_id: requestId, user_id: userId }),
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    return report.status === 204;
+  } catch {
+    return false;
+  }
+}
+
 app.get("/", (request, response) => {
   const user = request.session.user;
+  if (user && !request.session.logoutToken) {
+    request.session.logoutToken = randomBytes(32).toString("base64url");
+  }
   response.send(page(user
     ? `<p>Signed in as <strong>${escapeHtml(user.name)}</strong> (${escapeHtml(user.email)}).</p>
-      <p>Citadel login report: ${request.session.loginReported ? "Received" : "Not confirmed"}</p>`
+      <p>Citadel login report: ${request.session.loginReported ? "Received" : "Not confirmed"}</p>
+      <form method="post" action="/api/iam/app-logout">
+        <input type="hidden" name="logout_token" value="${escapeHtml(request.session.logoutToken)}">
+        <button type="submit">Sign out</button>
+      </form>`
     : '<p><a href="/api/iam/login">Sign in with Citadel</a></p>'));
 });
 
@@ -96,8 +125,8 @@ app.get("/api/iam/login", async (request, response) => {
   response.redirect(destination);
 });
 
-function relayStateMatches(expected, actual) {
-  if (typeof actual !== "string") return false;
+function tokensMatch(expected, actual) {
+  if (typeof expected !== "string" || typeof actual !== "string") return false;
   const value = Buffer.from(actual);
   const reference = Buffer.from(expected);
   return value.length === reference.length && timingSafeEqual(value, reference);
@@ -120,7 +149,7 @@ app.post("/api/iam/callback", express.urlencoded({ extended: false, limit: "128k
   const rejected = () => response.status(400).send(page(
     '<p>Could not verify this sign-in. <a href="/api/iam/login">Try again</a>.</p>',
   ));
-  if (!pending || typeof SAMLResponse !== "string" || !relayStateMatches(pending.relayState, RelayState)) {
+  if (!pending || typeof SAMLResponse !== "string" || !tokensMatch(pending.relayState, RelayState)) {
     return rejected();
   }
 
@@ -144,23 +173,54 @@ app.post("/api/iam/callback", express.urlencoded({ extended: false, limit: "128k
   // Start a fresh local session after authenticating the browser.
   await promisify(request.session.regenerate).call(request.session);
   request.session.user = { id, email, name };
+  request.session.samlRequestId = pending.requestId;
+  request.session.samlSessionIndex = profile.sessionIndex;
   await promisify(request.session.save).call(request.session);
-  if (eventToken) {
-    try {
-      const report = await fetch(eventUrl, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${eventToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ entity_id: entityId, request_id: pending.requestId, user_id: id }),
-        redirect: "error",
-        signal: AbortSignal.timeout(5000),
-      });
-      request.session.loginReported = report.status === 204;
-    } catch {
-      request.session.loginReported = false;
-    }
-    await promisify(request.session.save).call(request.session);
-  }
+  request.session.loginReported = await reportSessionEvent("login", id, pending.requestId);
+  await promisify(request.session.save).call(request.session);
   response.redirect(303, "/");
+});
+
+app.post("/api/iam/app-logout", express.urlencoded({ extended: false, limit: "1kb", parameterLimit: 1 }), async (request, response) => {
+  const { user, samlRequestId, logoutToken } = request.session;
+  if (!user) return response.redirect(303, activityUrl.href);
+  if (!tokensMatch(logoutToken, request.body?.logout_token)) {
+    return response.status(403).send(page('<p>This sign-out form has expired. <a href="/">Return to the application</a> and try again.</p>'));
+  }
+  await promisify(request.session.destroy).call(request.session);
+  response.clearCookie(cookieName, { path: "/", httpOnly: true, sameSite: "lax" });
+
+  const reported = await reportSessionEvent("logout", user.id, samlRequestId);
+  if (!reported) console.warn(`${appName} signed out locally, but Citadel did not confirm the logout report.`);
+  response.redirect(303, activityUrl.href);
+});
+
+app.post("/api/iam/slo", express.urlencoded({ extended: false, limit: "64kb", parameterLimit: 1 }), async (request, response) => {
+  // This back-channel endpoint is restricted to the local demo and its app credential.
+  if (!eventToken || !tokensMatch(`Bearer ${eventToken}`, request.get("Authorization"))) {
+    return response.sendStatus(401);
+  }
+  if (typeof request.body?.SAMLRequest !== "string") return response.sendStatus(400);
+  let profile;
+  try {
+    ({ profile } = await saml.validatePostRequestAsync({ SAMLRequest: request.body.SAMLRequest }));
+  } catch {
+    return response.sendStatus(400);
+  }
+  if (profile?.issuer !== idpIssuer || !profile.ID || !profile.nameID || !profile.sessionIndex) {
+    return response.sendStatus(400);
+  }
+  const sessions = await promisify(sessionStore.all).call(sessionStore);
+  for (const [id, local] of Object.entries(sessions ?? {})) {
+    if (local.user?.id === profile.nameID && local.samlSessionIndex === profile.sessionIndex) {
+      await promisify(sessionStore.destroy).call(sessionStore, id);
+    }
+  }
+  const xml = `<samlp:LogoutResponse xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_${randomBytes(16).toString("hex")}" Version="2.0" IssueInstant="${new Date().toISOString()}" InResponseTo="${escapeHtml(profile.ID)}">
+    <saml:Issuer>${escapeHtml(entityId)}</saml:Issuer>
+    <samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/></samlp:Status>
+  </samlp:LogoutResponse>`;
+  response.type("application/xml").send(xml);
 });
 
 app.use((error, _request, response, _next) => {

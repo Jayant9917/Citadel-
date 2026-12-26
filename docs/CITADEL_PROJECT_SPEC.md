@@ -209,7 +209,7 @@ SAML assertion encryption can be considered separately when application requirem
 
 ## 4.2 Key Management
 
-Generate the local RSA signing key and public certificate with the [Python script](../scripts/generate_saml_certificate.py). See the [README](../README.md#generate-a-local-saml-signing-certificate) for the command and file locations.
+Generate the local RSA signing key and public certificate with the [Python script](../scripts/generate_saml_certificate.py). See the [local development guide](LOCAL_DEVELOPMENT.md#generate-a-local-saml-signing-certificate) for the command and file locations.
 
 Private keys must:
 

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import String, Boolean, DateTime, true
+from sqlalchemy import String, Boolean, DateTime, false, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.connection import Base
@@ -9,6 +9,8 @@ from app.database.connection import Base
 
 class User(Base):
     __tablename__ = "users"
+
+    is_admin: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     id: Mapped[uuid.UUID] = mapped_column(
         primary_key=True,

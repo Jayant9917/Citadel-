@@ -65,11 +65,14 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
-      {(notice === "registered" || notice === "sign-in-required") && (
+      {["registered", "sign-in-required", "logout-partial", "logout-complete"].includes(notice) && (
         <aside role="status" className="fixed right-4 top-4 z-10 flex max-w-[calc(100%-2rem)] items-start gap-4 rounded-xl border border-indigo-200 bg-white p-4 text-sm text-slate-800 shadow-md sm:max-w-sm">
-          <p>{notice === "registered"
-            ? "Account created. Sign in to continue."
-            : "New to Citadel? Register first. If you already have an account, sign in below."}</p>
+          <p>{{
+            registered: "Account created. Sign in to continue.",
+            "sign-in-required": "New to Citadel? Register first. If you already have an account, sign in below.",
+            "logout-partial": "Signed out of Citadel. Some tracked application sessions could not be signed out.",
+            "logout-complete": "Signed out of Citadel. Logout completed for the tracked application sessions.",
+          }[notice]}</p>
           <button type="button" onClick={() => setNotice(null)} className="font-semibold text-indigo-700">Dismiss</button>
         </aside>
       )}

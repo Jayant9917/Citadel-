@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
 from typing import Annotated
 from urllib.parse import urlencode
+from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse
+from pydantic import BaseModel
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,6 +18,8 @@ from app.repositories.sessions import find_active_session
 from app.saml.authn_request import InvalidAuthnRequest, parse_authn_request
 from app.saml.authn_response import build_post_form, create_signed_response
 from app.saml.metadata import build_idp_metadata
+from app.services.global_logout import start_global_logout
+from app.services.logout_delivery import deliver_demo_logout
 
 
 router = APIRouter(prefix="/api/iam", tags=["SAML"])
@@ -23,6 +27,37 @@ router = APIRouter(prefix="/api/iam", tags=["SAML"])
 
 class XMLResponse(Response):
     media_type = "application/xml"
+
+
+class GlobalLogoutResponse(BaseModel):
+    operation_id: UUID
+    pending_app_sessions: int
+    signed_out_app_sessions: int
+    failed_app_sessions: int
+
+
+@router.post("/logout", status_code=status.HTTP_202_ACCEPTED, response_model=GlobalLogoutResponse)
+def global_logout(
+    db: Annotated[Session, Depends(get_db)],
+    response: Response,
+    token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+    content_type: Annotated[str, Header()] = "",
+) -> GlobalLogoutResponse:
+    # JSON is required so ordinary cross-origin HTML forms cannot trigger logout.
+    if content_type.split(";", 1)[0].strip().lower() != "application/json":
+        raise HTTPException(415, "Content-Type must be application/json.")
+    result = start_global_logout(db, hash_session_token(token)) if token else None
+    if result is None:
+        raise HTTPException(401, "An active Citadel session is required.")
+
+    operation_id, _ = result
+    counts = deliver_demo_logout(db, operation_id)
+    response.headers["Cache-Control"] = "no-store"
+    response.delete_cookie(key=SESSION_COOKIE, path="/", httponly=True, secure=True, samesite="lax")
+    return GlobalLogoutResponse(
+        operation_id=operation_id, pending_app_sessions=counts["pending"],
+        signed_out_app_sessions=counts["succeeded"], failed_app_sessions=counts["failed"],
+    )
 
 
 @router.get("/metadata", response_class=XMLResponse)
@@ -104,7 +139,10 @@ def saml_login(
         raise HTTPException(status_code=400, detail="SAML authentication request has expired.")
     html, nonce = build_post_form(app.acs_url, signed_response, relay_state)
     db.execute(delete(ConsumedSamlRequest).where(ConsumedSamlRequest.expires_at <= now))
-    db.add(ConsumedSamlRequest(application_id=app.id, request_id=authn_request.id, user_id=user.id, expires_at=expires_at))
+    db.add(ConsumedSamlRequest(
+        application_id=app.id, request_id=authn_request.id, user_id=user.id,
+        idp_session_id=session.id, expires_at=expires_at,
+    ))
     try:
         db.commit()
     except IntegrityError:
